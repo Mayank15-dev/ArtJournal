@@ -13,8 +13,16 @@ export default function SignIn() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [pendingCode, setPendingCode] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  async function complete(createdSessionId: string) {
+    if (!setActive) return;
+    await setActive({ session: createdSessionId });
+    router.replace('/');
+  }
 
   async function onSignIn() {
     if (!isLoaded) return;
@@ -22,11 +30,54 @@ export default function SignIn() {
     setError('');
     try {
       const attempt = await signIn.create({ identifier: email, password });
+      console.log('[signin] status', attempt.status, JSON.stringify(attempt.supportedFirstFactors));
+
       if (attempt.status === 'complete' && attempt.createdSessionId) {
-        await setActive({ session: attempt.createdSessionId });
-        router.replace('/');
+        await complete(attempt.createdSessionId);
+        return;
+      }
+
+      if (attempt.status === 'needs_first_factor') {
+        // Instance wants an email code (passwordless / verification at sign-in).
+        const emailFactor = attempt.supportedFirstFactors?.find(
+          (f): f is Extract<typeof f, { strategy: 'email_code' }> => f.strategy === 'email_code',
+        );
+        if (emailFactor) {
+          await signIn.prepareFirstFactor({
+            strategy: 'email_code',
+            emailAddressId: emailFactor.emailAddressId,
+          });
+          setPendingCode(true);
+          return;
+        }
+        setError('This account needs a sign-in method that is not enabled in the app.');
+        return;
+      }
+
+      if (attempt.status === 'needs_second_factor') {
+        setError('Two-factor is enabled on this account. Disable MFA in Clerk for the dry run.');
+        return;
+      }
+
+      setError(`Sign-in returned status "${attempt.status}".`);
+    } catch (e: unknown) {
+      console.log('[signin] error', JSON.stringify(e, Object.getOwnPropertyNames(e ?? {})));
+      setError(extractClerkError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onVerifyCode() {
+    if (!isLoaded) return;
+    setBusy(true);
+    setError('');
+    try {
+      const attempt = await signIn.attemptFirstFactor({ strategy: 'email_code', code });
+      if (attempt.status === 'complete' && attempt.createdSessionId) {
+        await complete(attempt.createdSessionId);
       } else {
-        setError('Additional verification required.');
+        setError('Invalid code. Try again.');
       }
     } catch (e: unknown) {
       setError(extractClerkError(e));
@@ -42,6 +93,24 @@ export default function SignIn() {
     } catch (e: unknown) {
       setError(extractClerkError(e));
     }
+  }
+
+  if (pendingCode) {
+    return (
+      <Screen>
+        <Title>Enter code</Title>
+        <Subtitle>We sent a 6-digit code to {email}.</Subtitle>
+        <Field
+          label="Verification code"
+          value={code}
+          onChangeText={setCode}
+          keyboardType="number-pad"
+          placeholder="123456"
+        />
+        <ErrorText>{error}</ErrorText>
+        <Button title="Verify & sign in" onPress={onVerifyCode} loading={busy} disabled={busy} />
+      </Screen>
+    );
   }
 
   return (

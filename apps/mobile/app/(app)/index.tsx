@@ -1,73 +1,92 @@
-import { useAuth, useUser } from '@clerk/clerk-expo';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { analyzePage } from '@artjournal/shared/analysis';
-import { moodToTokens } from '@artjournal/shared/wallpaper';
-import { Button, Screen, Title } from '@/components/ui';
-import { useApi, type Profile } from '@/hooks/useApi';
+import { useAuth } from '@clerk/clerk-expo';
+import { useRouter } from 'expo-router';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { EntryCard } from '@/components/EntryCard';
+import { useEntries } from '@/hooks/useEntries';
 import { theme } from '@/theme';
 
-export default function Home() {
+export default function Journal() {
+  const router = useRouter();
   const { signOut } = useAuth();
-  const { user } = useUser();
-  const api = useApi();
-
-  // Proves the Clerk token verifies against the API and the profile exists (R5).
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['me'],
-    queryFn: () => api<{ profile: Profile }>('/api/me'),
-  });
-
-  const [text, setText] = useState('Today felt calm and bright. I am grateful.');
-  const { mood, tokens } = useMemo(() => {
-    const analysis = analyzePage(text);
-    return { mood: analysis.mood, tokens: moodToTokens(analysis.mood) };
-  }, [text]);
+  const { data: entries, isLoading, isError, refetch, isRefetching } = useEntries();
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ paddingBottom: theme.space(4) }}>
-        <Title>Good morning</Title>
-        <Text style={styles.muted}>
-          {user?.primaryEmailAddress?.emailAddress ?? 'signed in'}
-        </Text>
-        <Text style={styles.muted}>
-          {isLoading ? 'syncing profile…' : isError ? 'profile sync failed' : `profile ${data?.profile.id.slice(0, 8)}…`}
-        </Text>
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Journal</Text>
+        <Pressable onPress={() => signOut()} hitSlop={12}>
+          <Text style={styles.signOut}>Sign out</Text>
+        </Pressable>
+      </View>
 
-        <View style={[styles.card, { backgroundColor: tokens.background[0] }]}>
-          <Text style={[styles.cardLabel, { color: tokens.textColor }]}>
-            mood: {mood.label} · valence {mood.valence.toFixed(2)} · arousal {mood.arousal.toFixed(2)}
-          </Text>
-          <TextInput
-            style={[styles.input, { color: tokens.textColor, borderColor: tokens.accentColor }]}
-            multiline
-            value={text}
-            onChangeText={setText}
-            placeholder="Write a few lines…"
-            placeholderTextColor="#999"
-          />
-          <Text style={[styles.hint, { color: tokens.accentColor }]}>live on-device analysis</Text>
+      {isLoading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={theme.colors.accent} />
         </View>
+      ) : isError ? (
+        <View style={styles.center}>
+          <Text style={styles.muted}>Could not load entries.</Text>
+          <Pressable onPress={() => refetch()}>
+            <Text style={styles.retry}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={entries}
+          keyExtractor={(e) => e.id}
+          contentContainerStyle={styles.list}
+          onRefresh={refetch}
+          refreshing={isRefetching}
+          renderItem={({ item }) => (
+            <EntryCard entry={item} onPress={() => router.push(`/entry/${item.id}`)} />
+          )}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>Nothing here yet</Text>
+              <Text style={styles.muted}>Write your first morning page or poem.</Text>
+            </View>
+          }
+        />
+      )}
 
-        <Button title="Sign out" variant="ghost" onPress={() => signOut()} />
-      </ScrollView>
-    </Screen>
+      <Pressable style={styles.fab} onPress={() => router.push('/entry/new')}>
+        <Text style={styles.fabText}>+ New</Text>
+      </Pressable>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  muted: { color: theme.colors.muted, fontSize: 14 },
-  card: { borderRadius: theme.radius, padding: theme.space(2), marginVertical: theme.space(3), gap: theme.space(1.5) },
-  cardLabel: { fontSize: 13, opacity: 0.9 },
-  input: {
-    minHeight: 140,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: theme.space(2),
-    fontSize: 18,
-    textAlignVertical: 'top',
+  screen: { flex: 1, backgroundColor: theme.colors.bg },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: theme.space(3),
+    paddingTop: theme.space(2),
+    paddingBottom: theme.space(1),
   },
-  hint: { fontSize: 12 },
+  title: { color: theme.colors.text, fontSize: 30, fontWeight: '700' },
+  signOut: { color: theme.colors.muted, fontSize: 14 },
+  list: { paddingHorizontal: theme.space(3), paddingBottom: theme.space(12) },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.space(1) },
+  muted: { color: theme.colors.muted, fontSize: 15 },
+  retry: { color: theme.colors.accent, fontSize: 15, fontWeight: '600', marginTop: theme.space(1) },
+  empty: { alignItems: 'center', marginTop: theme.space(10), gap: theme.space(1) },
+  emptyTitle: { color: theme.colors.text, fontSize: 18, fontWeight: '600' },
+  fab: {
+    position: 'absolute',
+    right: theme.space(3),
+    bottom: theme.space(4),
+    backgroundColor: theme.colors.accent,
+    paddingHorizontal: theme.space(3),
+    paddingVertical: theme.space(2),
+    borderRadius: 28,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  fabText: { color: theme.colors.bg, fontWeight: '700', fontSize: 16 },
 });
