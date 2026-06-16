@@ -8,7 +8,7 @@ import {
   type Analysis,
 } from '@artjournal/shared';
 import { requireUserId } from '@/lib/auth';
-import { getEntry, saveAnalysis } from '@/lib/data';
+import { data } from '@/lib/server';
 import { errorResponse } from '@/lib/http';
 
 const requestSchema = z.object({
@@ -27,25 +27,25 @@ export async function POST(req: NextRequest) {
     const userId = await requireUserId();
     const { entryId, deep } = requestSchema.parse(await req.json());
 
-    const entry = await getEntry(userId, entryId);
+    const entry = await data.getEntry(userId, entryId);
     if (!entry) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
     // Always have a private, free baseline ready (fallback for R3/R6).
     const local = analyzePoemLocal(entry.body);
 
     if (entry.type !== 'poem' || !deep || !CLOUD_ENABLED) {
-      await saveAnalysis(userId, entryId, local);
+      await data.saveAnalysis(userId, entryId, local);
       return NextResponse.json({ analysis: local, source: 'local' });
     }
 
     const cloud = await runCloudSmile(entry.body, deep);
     if (cloud) {
-      await saveAnalysis(userId, entryId, cloud);
+      await data.saveAnalysis(userId, entryId, cloud);
       return NextResponse.json({ analysis: cloud, source: 'cloud' });
     }
 
     // Cloud failed validation twice → degrade gracefully (R3).
-    await saveAnalysis(userId, entryId, local);
+    await data.saveAnalysis(userId, entryId, local);
     return NextResponse.json({ analysis: local, source: 'local', degraded: true });
   } catch (err) {
     if (err instanceof z.ZodError) {

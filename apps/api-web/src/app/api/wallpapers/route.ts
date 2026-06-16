@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { put } from '@vercel/blob';
 import { z } from 'zod';
 import { requireUserId } from '@/lib/auth';
-import { saveWallpaper } from '@/lib/data';
+import { data } from '@/lib/server';
 import { errorResponse } from '@/lib/http';
 
 /**
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       contentType: 'image/png',
     });
 
-    const id = await saveWallpaper(userId, entryId, blob.url, tokens);
+    const id = await data.saveWallpaper(userId, entryId, blob.url, tokens);
     return NextResponse.json({ id, url: blob.url }, { status: 201 });
   } catch (err) {
     if (err instanceof z.ZodError) {

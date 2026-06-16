@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireUserId } from '@/lib/auth';
-import { createEntry, listEntries } from '@/lib/data';
+import { data } from '@/lib/server';
 import { errorResponse } from '@/lib/http';
 
 const createSchema = z.object({
@@ -13,7 +13,7 @@ const createSchema = z.object({
 export async function GET() {
   try {
     const userId = await requireUserId();
-    return NextResponse.json({ entries: await listEntries(userId) });
+    return NextResponse.json({ entries: await data.listEntries(userId) });
   } catch (err) {
     return errorResponse(err);
   }
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   try {
     const userId = await requireUserId();
     const input = createSchema.parse(await req.json());
-    const entry = await createEntry(userId, input);
+    const entry = await data.createEntry(userId, input);
     return NextResponse.json({ entry }, { status: 201 });
   } catch (err) {
     if (err instanceof z.ZodError) {

@@ -9,6 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dry-run": "turbo run dev --filter=@artjournal/api-web --filter=@artjournal/mobile",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -24,7 +25,9 @@
       "@types/react": "19.0.14",
       "@types/react-dom": "19.0.14",
       "react": "19.0.0",
-      "react-dom": "19.0.0"
+      "react-dom": "19.0.0",
+      "expo-auth-session": "~6.2.1",
+      "expo-crypto": "14.1.5"
     }
   }
 }

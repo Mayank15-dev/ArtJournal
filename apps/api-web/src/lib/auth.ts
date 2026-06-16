@@ -40,6 +40,21 @@ export async function requireUserId(): Promise<string> {
   return row[0]!.id;
 }
 
+/** The current user's profile (creating it on first call). */
+export async function requireProfile() {
+  const userId = await requireUserId();
+  const rows = await db
+    .select({
+      id: schema.profiles.id,
+      reminderSettings: schema.profiles.reminderSettings,
+      createdAt: schema.profiles.createdAt,
+    })
+    .from(schema.profiles)
+    .where(eq(schema.profiles.id, userId))
+    .limit(1);
+  return rows[0]!;
+}
+
 export class UnauthorizedError extends Error {
   constructor() {
     super('Unauthorized');

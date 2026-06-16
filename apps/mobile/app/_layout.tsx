@@ -1,6 +1,6 @@
-import { ClerkProvider } from '@clerk/clerk-expo';
+import { ClerkLoaded, ClerkProvider } from '@clerk/clerk-expo';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Slot } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { publishableKey, tokenCache } from '@/lib/clerk';
@@ -12,7 +12,11 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
           <StatusBar style="light" />
-          <Stack screenOptions={{ headerShown: false }} />
+          {/* ClerkLoaded gates rendering until the session is restored so the
+              route groups don't flash the wrong screen on cold start (R5). */}
+          <ClerkLoaded>
+            <Slot />
+          </ClerkLoaded>
         </SafeAreaProvider>
       </QueryClientProvider>
     </ClerkProvider>
