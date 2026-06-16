@@ -1,0 +1,28 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+dist-*/
+*.jsbundle
+.next/
+.turbo/
+.expo/
+web-build/
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# native
+ios/
+android/
+*.keystore
+
+# misc
+.DS_Store
+*.log
+coverage/
