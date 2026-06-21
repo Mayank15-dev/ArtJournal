@@ -12,20 +12,43 @@ const API_URL =
 
 export type TokenGetter = () => Promise<string | null>;
 
+export interface ApiOptions {
+  /** Abort the request after this many ms (default 30s). */
+  timeoutMs?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+
 export async function apiFetch<T>(
   path: string,
   getToken: TokenGetter,
   init: RequestInit = {},
+  opts: ApiOptions = {},
 ): Promise<T> {
   const token = await getToken();
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init.headers,
-    },
-  });
+  const controller = new AbortController();
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init.headers,
+      },
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new ApiError(0, `Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    }
+    throw new ApiError(0, 'Network request failed');
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!res.ok) {
     const text = await res.text().catch(() => '');
@@ -42,6 +65,10 @@ export class ApiError extends Error {
   ) {
     super(`API ${status}: ${detail}`);
     this.name = 'ApiError';
+  }
+  /** True when the failure was a timeout or network error, not an HTTP status. */
+  get isNetwork() {
+    return this.status === 0;
   }
 }
 

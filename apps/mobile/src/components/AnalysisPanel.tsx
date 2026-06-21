@@ -38,6 +38,7 @@ export function AnalysisPanel({ entry }: { entry: Entry }) {
           loading={saved.isLoading}
           pending={analyze.isPending}
           degraded={analyze.data?.degraded}
+          error={analyze.isError ? (analyze.error as Error).message : undefined}
           onAnalyze={() => analyze.mutate(true)}
         />
       )}
@@ -75,15 +76,28 @@ function PoemAnalysis({
   loading,
   pending,
   degraded,
+  error,
   onAnalyze,
 }: {
   smile?: SmileAnalysis;
   loading: boolean;
   pending: boolean;
   degraded?: boolean;
+  error?: string;
   onAnalyze: () => void;
 }) {
   if (loading) return <ActivityIndicator color={theme.colors.accent} style={{ marginTop: 12 }} />;
+
+  if (pending) {
+    return (
+      <View style={styles.pending}>
+        <ActivityIndicator color={theme.colors.accent} />
+        <Text style={styles.pendingText}>
+          Analyzing… this can take up to a few minutes on local models.
+        </Text>
+      </View>
+    );
+  }
 
   if (smile) {
     const fields: [string, string][] = [
@@ -111,17 +125,15 @@ function PoemAnalysis({
   return (
     <View style={styles.cta}>
       <Text style={styles.ctaNote}>
-        Deep SMILE analysis sends this poem to the cloud (Claude). On-device mood above stays private.
+        Deep SMILE analysis sends this poem to your configured model. The on-device mood above
+        stays private.
       </Text>
       {degraded && (
         <Text style={styles.degraded}>Deep analysis was unavailable — showing on-device mood.</Text>
       )}
-      <Pressable style={styles.ctaBtn} onPress={onAnalyze} disabled={pending}>
-        {pending ? (
-          <ActivityIndicator color={theme.colors.bg} />
-        ) : (
-          <Text style={styles.ctaBtnText}>Analyze deeply (SMILE)</Text>
-        )}
+      {!!error && <Text style={styles.degraded}>{error}</Text>}
+      <Pressable style={styles.ctaBtn} onPress={onAnalyze}>
+        <Text style={styles.ctaBtnText}>{error ? 'Retry analysis' : 'Analyze deeply (SMILE)'}</Text>
       </Pressable>
     </View>
   );
@@ -161,6 +173,17 @@ const styles = StyleSheet.create({
   },
   smileVal: { color: theme.colors.text, fontSize: 15, lineHeight: 21 },
   tags: { color: theme.colors.muted, fontSize: 13, fontStyle: 'italic' },
+  pending: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space(1.5),
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.space(2),
+  },
+  pendingText: { color: theme.colors.muted, fontSize: 13, flex: 1 },
   cta: { gap: theme.space(1.5) },
   ctaNote: { color: theme.colors.muted, fontSize: 13, lineHeight: 19 },
   degraded: { color: theme.colors.danger, fontSize: 13 },

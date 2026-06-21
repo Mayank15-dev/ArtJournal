@@ -29,10 +29,12 @@ export function useAnalyze(entryId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (deep: boolean) =>
-      api<AnalyzeResult>('/api/analyze', {
-        method: 'POST',
-        body: JSON.stringify({ entryId, deep }),
-      }),
+      api<AnalyzeResult>(
+        '/api/analyze',
+        { method: 'POST', body: JSON.stringify({ entryId, deep }) },
+        // Deep analysis can be slow on local/self-hosted models — allow 3 min.
+        { timeoutMs: deep ? 180_000 : 30_000 },
+      ),
     onSuccess: (res) => {
       qc.setQueryData(['entry-analysis', entryId], res.analysis);
     },

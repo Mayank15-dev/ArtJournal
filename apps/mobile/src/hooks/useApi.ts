@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/clerk-expo';
 import { useCallback } from 'react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, type ApiOptions } from '@/lib/api';
 
 /**
  * Returns an authenticated fetch bound to the current Clerk session. Identity is
@@ -9,7 +9,8 @@ import { apiFetch } from '@/lib/api';
 export function useApi() {
   const { getToken } = useAuth();
   return useCallback(
-    <T>(path: string, init?: RequestInit) => apiFetch<T>(path, () => getToken(), init),
+    <T>(path: string, init?: RequestInit, opts?: ApiOptions) =>
+      apiFetch<T>(path, () => getToken(), init, opts),
     [getToken],
   );
 }
