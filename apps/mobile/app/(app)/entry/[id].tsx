@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { analyzePage } from '@artjournal/shared/analysis';
 import { moodToTokens } from '@artjournal/shared/wallpaper';
+import { AnalysisPanel } from '@/components/AnalysisPanel';
 import { useDeleteEntry, useEntry, useUpdateEntry } from '@/hooks/useEntries';
 import { theme } from '@/theme';
 
@@ -113,7 +114,10 @@ export default function EntryDetail() {
               onChangeText={setBody}
             />
           ) : (
-            <Text style={styles.reader}>{entry.body}</Text>
+            <>
+              <Text style={styles.reader}>{entry.body}</Text>
+              <AnalysisPanel entry={entry} />
+            </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

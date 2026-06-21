@@ -73,4 +73,14 @@ describe('data layer cross-user isolation (R1)', () => {
       }),
     ).rejects.toThrow();
   });
+
+  it('returns the latest analysis only to the owner', async () => {
+    const entry = await data.createEntry(userA, { type: 'poem', body: 'mine' });
+    await data.saveAnalysis(userA, entry.id, {
+      engine: 'local',
+      mood: { valence: 0.2, arousal: 0.5, intensity: 0.3, tone: ['calm'], label: 'content' },
+    });
+    expect(await data.getLatestAnalysis(userA, entry.id)).not.toBeNull();
+    expect(await data.getLatestAnalysis(userB, entry.id)).toBeNull();
+  });
 });

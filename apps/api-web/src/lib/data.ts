@@ -108,6 +108,18 @@ export function createDataLayer(db: Db) {
       await db.insert(schema.analyses).values({ entryId, engine: analysis.engine, data: analysis });
     },
 
+    /** Most recent saved analysis for an entry, scoped by entry ownership (R1). */
+    async getLatestAnalysis(userId: string, entryId: string): Promise<Analysis | null> {
+      const rows = await db
+        .select({ data: schema.analyses.data })
+        .from(schema.analyses)
+        .innerJoin(schema.entries, eq(schema.analyses.entryId, schema.entries.id))
+        .where(and(eq(schema.analyses.entryId, entryId), eq(schema.entries.userId, userId)))
+        .orderBy(desc(schema.analyses.createdAt))
+        .limit(1);
+      return rows[0]?.data ?? null;
+    },
+
     async saveWallpaper(
       userId: string,
       entryId: string,
