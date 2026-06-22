@@ -1,6 +1,9 @@
 # deps
 node_modules/
 .pnpm-store/
+# pnpm-only — reject stray npm/yarn lockfiles
+package-lock.json
+yarn.lock
 
 # builds
 dist/
@@ -26,3 +29,5 @@ android/
 .DS_Store
 *.log
 coverage/
+.vercel
+.env*

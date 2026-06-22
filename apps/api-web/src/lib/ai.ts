@@ -2,8 +2,11 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { generateText, type LanguageModel } from 'ai';
 import {
   SMILE_SYSTEM_PROMPT,
+  WALLPAPER_DESIGN_SYSTEM_PROMPT,
   cloudAnalysisSchema,
+  wallpaperDesignSchema,
   type CloudAnalysisResult,
+  type WallpaperDesign,
 } from '@artjournal/shared';
 
 /**
@@ -71,7 +74,25 @@ export async function analyzeSmile(deep: boolean, text: string): Promise<CloudAn
   const { text: out } = await generateText({
     model: getSmileModel(deep),
     system: SMILE_SYSTEM_PROMPT,
-    prompt: `Poem:\n\n${text}\n\n${JSON_SHAPE}`,
+    // /no_think disables Qwen3 reasoning (huge speedup on local models); ignored
+    // by other models. maxOutputTokens caps decode time.
+    prompt: `/no_think\nPoem:\n\n${text}\n\n${JSON_SHAPE}`,
+    maxOutputTokens: 900,
   });
   return cloudAnalysisSchema.parse(JSON.parse(extractJson(out)));
+}
+
+/**
+ * Art-director pass: the model designs a wallpaper (palette, an original written
+ * line, font, motif, composition) from the entry's meaning. Validated by Zod;
+ * caller retries / falls back to a heuristic design (R3).
+ */
+export async function analyzeWallpaperDesign(text: string): Promise<WallpaperDesign> {
+  const { text: out } = await generateText({
+    model: getSmileModel(false),
+    system: WALLPAPER_DESIGN_SYSTEM_PROMPT,
+    prompt: `/no_think\nJournal entry:\n\n${text}\n\nReturn ONLY the JSON design object.`,
+    maxOutputTokens: 600,
+  });
+  return wallpaperDesignSchema.parse(JSON.parse(extractJson(out)));
 }

@@ -30,13 +30,16 @@ export async function apiFetch<T>(
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+  // Let fetch set the multipart boundary itself for FormData uploads.
+  const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData;
+
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       ...init,
       signal: controller.signal,
       headers: {
-        'Content-Type': 'application/json',
+        ...(isForm ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init.headers,
       },

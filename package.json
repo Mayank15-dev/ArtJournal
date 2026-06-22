@@ -13,7 +13,9 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "android": "pnpm --filter @artjournal/mobile android",
+    "ios": "pnpm --filter @artjournal/mobile ios"
   },
   "devDependencies": {
     "prettier": "^3.4.2",

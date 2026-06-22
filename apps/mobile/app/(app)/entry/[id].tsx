@@ -117,6 +117,9 @@ export default function EntryDetail() {
             <>
               <Text style={styles.reader}>{entry.body}</Text>
               <AnalysisPanel entry={entry} />
+              <Pressable style={styles.wallpaperBtn} onPress={() => router.push(`/wallpaper/${id}`)}>
+                <Text style={styles.wallpaperBtnText}>Make wallpaper</Text>
+              </Pressable>
             </>
           )}
         </ScrollView>
@@ -143,6 +146,14 @@ const styles = StyleSheet.create({
   moodText: { color: theme.colors.text, fontSize: 13 },
   input: { minHeight: 320, color: theme.colors.text, fontSize: 18, lineHeight: 27, textAlignVertical: 'top' },
   reader: { color: theme.colors.text, fontSize: 18, lineHeight: 28 },
+  wallpaperBtn: {
+    marginTop: theme.space(3),
+    backgroundColor: theme.colors.accent,
+    borderRadius: theme.radius,
+    paddingVertical: theme.space(2),
+    alignItems: 'center',
+  },
+  wallpaperBtnText: { color: theme.colors.bg, fontSize: 16, fontWeight: '700' },
   muted: { color: theme.colors.muted, fontSize: 15 },
   link: { color: theme.colors.accent, fontSize: 15, fontWeight: '600' },
 });

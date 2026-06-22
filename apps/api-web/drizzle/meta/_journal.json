@@ -8,6 +8,20 @@
       "when": 1781617968321,
       "tag": "0000_heavy_cable",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1782058436986,
+      "tag": "0001_smart_leech",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1782137017479,
+      "tag": "0002_open_brood",
+      "breakpoints": true
     }
   ]
 }

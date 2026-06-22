@@ -6,27 +6,18 @@ import { data } from '@/lib/server';
 import { errorResponse } from '@/lib/http';
 
 /**
- * The mobile app renders the PNG locally (Skia) and uploads the bytes here.
- * We store them in private Vercel Blob and record the row (scoped by user).
+ * The mobile app composites the final wallpaper PNG (FLUX image + phrase, or the
+ * Skia fallback) and uploads the bytes here as a backup. Stored in Vercel Blob;
+ * `meta` is loose provenance (prompt/model/phrase).
  */
-const tokensSchema = z.object({
-  background: z.tuple([z.string(), z.string()]),
-  textColor: z.string(),
-  accentColor: z.string(),
-  fontFamily: z.string(),
-  fontWeight: z.enum(['light', 'regular', 'medium', 'bold']),
-  textTransform: z.enum(['none', 'uppercase', 'lowercase']),
-  scale: z.number(),
-  lineHeight: z.number(),
-  preset: z.string(),
-});
+const metaSchema = z.record(z.string(), z.unknown());
 
 export async function POST(req: NextRequest) {
   try {
     const userId = await requireUserId();
     const form = await req.formData();
     const entryId = z.string().uuid().parse(form.get('entryId'));
-    const tokens = tokensSchema.parse(JSON.parse(String(form.get('designTokens'))));
+    const meta = metaSchema.parse(JSON.parse(String(form.get('designTokens') ?? '{}')));
     const file = form.get('file');
     if (!(file instanceof Blob)) {
       return NextResponse.json({ error: 'missing_file' }, { status: 400 });
@@ -37,7 +28,7 @@ export async function POST(req: NextRequest) {
       contentType: 'image/png',
     });
 
-    const id = await data.saveWallpaper(userId, entryId, blob.url, tokens);
+    const id = await data.saveWallpaper(userId, entryId, blob.url, meta);
     return NextResponse.json({ id, url: blob.url }, { status: 201 });
   } catch (err) {
     if (err instanceof z.ZodError) {

@@ -13,12 +13,14 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "smoke:smile": "node --env-file=.env --import tsx scripts/smoke-smile.ts",
+    "smoke:flux": "node --env-file=.env --import tsx scripts/smoke-flux.ts",
     "e2e:analyze": "node --env-file=.env --import tsx scripts/e2e-analyze.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^1.0.41",
     "@artjournal/shared": "workspace:*",
     "@clerk/nextjs": "^6.9.6",
+    "@huggingface/inference": "^4.13.19",
     "@neondatabase/serverless": "^0.10.4",
     "@vercel/blob": "^0.27.0",
     "ai": "^5.0.0",

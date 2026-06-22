@@ -18,7 +18,8 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withIosFmtFix"
     ],
     "experiments": {
       "typedRoutes": true
